@@ -1,4 +1,4 @@
-const name='vitalis-static-3',files=['./','index.html','app.js?v=3','app.webmanifest','icon.svg'].map(p=>new URL(p,self.registration.scope).href);
+const name='vitalis-static-4',files=['./','index.html','app.js?v=4','app.webmanifest','icon.svg'].map(p=>new URL(p,self.registration.scope).href);
 self.oninstall=e=>e.waitUntil(caches.open(name).then(c=>c.addAll(files)));
 self.onactivate=e=>e.waitUntil(self.clients.claim());
 self.onfetch=e=>{
