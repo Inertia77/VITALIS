@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="23" fill="#10161b"/><path fill="#caff60" d="M15 24h17l15 40 21-40h18L55 80H38z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100">
+<defs>
+<linearGradient id="carbon" x2=".4" y2="1"><stop stop-color="#242933"/><stop offset="1" stop-color="#0b0d10"/></linearGradient>
+<linearGradient id="wing" x1=".28" y1="0" x2=".58" y2=".93"><stop stop-color="#00a258"/><stop offset=".27" stop-color="#078335"/><stop offset=".8" stop-color="#caf900"/><stop offset="1" stop-color="#edff00"/></linearGradient>
+<linearGradient id="bolt" x1=".4" y1=".22" x2=".63" y2=".94"><stop stop-color="#f1ff00"/><stop offset=".62" stop-color="#baff00"/><stop offset="1" stop-color="#43880a"/></linearGradient>
+</defs>
+<rect width="100" height="100" rx="23" fill="url(#carbon)"/>
+<path fill="url(#wing)" d="M12 30H29Q32 30 33 33L43 53 47 52 28 67Z"/>
+<path fill="url(#bolt)" d="M28 67 90 15 42 83Q41 85 38 85H27L52 47Z"/>
+</svg>
