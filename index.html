@@ -1,0 +1,28 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self' https://tmktgfhynunrmftlgmnl.supabase.co; worker-src 'self'; manifest-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'">
+<link rel=manifest href="app.webmanifest"><link rel=icon href="icon.svg"><title>VITALIS · 身体与训练</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10161b;color:#eef3f5;font:16px/1.6 system-ui,sans-serif}main{max-width:930px;margin:auto;padding:24px 16px}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{letter-spacing:3px;font-weight:850;font-style:italic}small,label,p{color:#a8bac3;font-size:14px}nav{margin:24px 0}a{color:#caff60;text-decoration:none}section{background:#1a2229;border:1px solid #303c45;border-radius:18px;padding:20px;margin:14px 0}h2{font-size:19px;margin:0 0 14px}strong{display:block;font-size:clamp(26px,5vw,46px);letter-spacing:-1px}b{color:#caff60}button,input,select,textarea,.pick{font:inherit;background:#10161b;color:#eef3f5;padding:10px;border:1px solid #43515a;border-radius:10px;min-width:0}input,select,textarea{width:100%;display:block;margin-top:5px}button,.pick,summary{cursor:pointer}button.primary{background:#caff60;color:#142014;font-weight:bold}button:disabled{opacity:.4}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}.hero{background:linear-gradient(115deg,#28392c,#1a2528);border-color:#405641}.hero strong{color:#caff60}.bars{display:flex;align-items:end;gap:8px;margin:16px 0}.bars div{text-align:center;flex:1;min-width:0;font-size:12px;color:#b8c7ce}.bars i{display:block;background:#caff60;border-radius:4px;margin:4px auto;width:80%;max-width:44px}label{display:block}textarea{resize:vertical}article{padding:14px 0;border-top:1px solid #35414a;overflow-wrap:anywhere}article p{white-space:pre-wrap}.pick{color:white}#status{position:sticky;bottom:8px;background:#293942;color:#fff;padding:10px;border-radius:10px}#status:empty{display:none}input[type=checkbox]{width:auto;display:inline}details{margin:10px 0}svg{width:100%;max-height:140px}button:hover,a:hover{outline:1px solid #caff60}
+</style>
+<main><header><span>◢ VITALIS</span><small id=mode>临时模式</small></header>
+<nav><a href="#log">每日记录</a><a href="#trend">身体趋势</a><a href="#past">历史</a><a href="#data">数据</a></nav>
+<section class=hero><div class=row><b>近 7 天　/　训练</b><small id=span></small></div><div class=grid id=stats></div><div class=bars id=bars></div><small id=detail></small></section>
+<section id=log><form id=entry autocomplete=off><div class=row><h2>01　每日记录</h2><label>日本日期<input type=date required name=day min=1900-01-01></label></div>
+<p>每天一条，可只填部分项目。训练时长填当天合计，混合训练可在备注中分项记录。</p>
+<div class=grid><label>训练类型<select name=kind><option>未记录</option><option>拳击</option><option>格斗</option><option>徒手力量</option><option>跑步</option><option>步行</option><option>混合训练</option><option>其他</option><option>休息</option></select></label>
+<label>训练分钟<input type=number min=1 max=1440 name=mins></label>
+<label>主观用力程度（1–10）<input type=number min=1 max=10 name=rpe></label>
+<label>睡眠小时<input type=number min=0 max=24 step=0.1 name=sleep></label>
+<label>体重 kg<input type=number min=0.1 max=999 step=0.1 name=kg></label>
+<label>腰围 cm<input type=number min=0.1 max=999 step=0.1 name=waist></label>
+<label>俯卧撑单组次数<input type=number min=0 max=9999 name=reps></label>
+<label>恢复感受<select name=feel><option value="">未记录</option><option>充沛</option><option>一般</option><option>疲劳</option></select></label></div>
+<p><label>训练、营养与状态备注<textarea rows=3 maxlength=1500 name=note placeholder="例如拳击回合数、动作质量、饮食和次日感受"></textarea></label></p>
+<div class=row><button class=primary id=submit>记录当天</button><button type=button id=today>回到今天</button></div></form></section>
+<section id=trend><h2>02　身体趋势</h2><select id=metric aria-label=指标><option value=kg>体重 kg</option><option value=waist>腰围 cm</option><option value=reps>俯卧撑单组次数</option><option value=sleep>睡眠小时</option></select><p id=caption></p><div id=plot></div><small>最近 30 天按实际日期显示测量点，未记录的日期不补零。变化量比较首末两次记录。</small></section>
+<section id=past><h2>03　历史记录</h2><div id=list></div></section>
+<section id=cloud><h2>个人云备份</h2><p>使用 TaskRing 账号。登录仅查询备份状态。上传会替换整份云备份，恢复会替换当前记录。请先导出 JSON。退出将刷新页面，临时记录会丢失。</p>
+<form id=signin><label>邮箱<input type=email id=email autocomplete=username required></label><label>密码<input id=pwd type=password autocomplete=current-password required></label><button>登录</button></form>
+<div hidden id=actions><button id=upload>上传全部记录</button> <button id=restore>恢复云备份</button> <button id=logout>退出</button></div><p role=status id=info></p></section><section id=data><h2>04　数据管理</h2><label><input type=checkbox id=keep> 在此浏览器保留明文记录（同域应用可访问，公共设备勿选）</label>
+<p>临时模式下刷新或关闭即丢失。浏览器可能限制本地文件存储，换设备或更新版本前请导出。备份含私人信息，请妥善保管。导入按日期合并，同日冲突需确认。</p>
+<div class=row><button id=out>导出 JSON</button><label class=pick>导入备份<input hidden style="display:none" type=file accept=".json" id=file></label></div></section><div id=status role=status></div></main>
+<script src="app.js"></script></html>

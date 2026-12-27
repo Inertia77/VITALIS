@@ -1,0 +1,110 @@
+
+'use strict';
+const $=id=>document.getElementById(id),f=$('entry'),el=f.elements,key='vitalis.days.v1';
+const dateAt=(n=0)=>new Date(Date.now()+32400000+n*86400000).toISOString().slice(0,10);
+const ranges={mins:[1,1440,1],rpe:[1,10,1],sleep:[0,24,10],kg:[.1,999,10],waist:[.1,999,10],reps:[0,9999,1]};
+function check(r){
+ if(!r||typeof r.day!=='string'||!/^\d{4}-\d\d-\d\d$/.test(r.day)||r.day<'1900-01-01'||r.day>dateAt()||new Date(r.day).toISOString().slice(0,10)!==r.day)throw Error('日期无效或晚于今天');
+ const v={day:r.day};
+ for(const k of ['kind','feel']){
+ if(!Array.from(el[k].options).some(o=>o.value===r[k]))throw Error('分类无效');v[k]=r[k]}
+ for(const [k,[min,max,s]] of Object.entries(ranges)){
+ const x=r[k];if(x!==null&&(!Number.isFinite(x)||x<min||x>max||!Number.isInteger(x*s)))throw Error('数值超出范围');v[k]=x}
+ if(typeof r.note!=='string'||r.note.length>1500)throw Error('备注无效');v.note=r.note.trim();
+ if(['休息','未记录'].includes(v.kind)?v.mins!==null||v.rpe!==null:v.mins===null)throw Error('训练请填写类型和分钟，休息或未记录请留空分钟和用力程度');
+ if(v.kind==='未记录'&&!v.feel&&!v.note&&Object.keys(ranges).every(k=>v[k]===null))throw Error('请至少填写一项');
+ return v
+}
+function unpack(s){const a=JSON.parse(s);if(a.version!==1||!Array.isArray(a.days))throw Error('备份格式无效');
+ const m=new Map();for(const raw of a.days){const v=check(raw);if(m.has(v.day))throw Error('备份内日期重复');m.set(v.day,v)}return m}
+const pack=m=>JSON.stringify({version:1,days:[...m.values()]});
+let days=new Map(),dirty=false,current="";
+const say=s=>$('status').textContent=s;
+function save(next,msg){
+ if($('keep').checked)localStorage.setItem(key,pack(next));
+ days=next;render();say(msg+($('keep').checked?' · 已写入本机':' · 临时模式，请导出备份'))
+}
+function edit(day){current=day;dirty=false;f.reset();el.day.max=dateAt();el.day.value=day;
+ const r=days.get(day);if(r)for(const [k,v] of Object.entries(r))el[k].value=v??'';
+ $('submit').textContent=r?'更新当天':'记录当天'}
+function node(parent,tag,s){const n=document.createElement(tag);n.textContent=s;parent.append(n);return n}
+function render(){
+ const week=Array.from({length:7},(_,i)=>dateAt(i-6)),a=week.map(d=>days.get(d)),mins=a.map(r=>r?.mins??0),sleep=a.filter(r=>r?.sleep!=null);
+ $('span').textContent=week[0].slice(5)+' — '+week[6].slice(5)+' JST';
+ $('stats').replaceChildren();for(const [label,value] of [['合计分钟',mins.reduce((x,y)=>x+y,0)],['训练天数',mins.filter(Boolean).length],['平均睡眠 / 小时',sleep.length?(sleep.reduce((x,r)=>x+r.sleep,0)/sleep.length).toFixed(1):'—']])node(node($('stats'),'div',label),'strong',value);
+ $('bars').replaceChildren();week.forEach((d,i)=>{const box=node($('bars'),'div',mins[i]||(a[i]?.kind==='休息'?'休':'—'));node(box,'i','').style.height=(mins[i]?Math.max(3,65*mins[i]/Math.max(...mins)):1)+'px';node(box,'span',d.slice(5))});
+ $('detail').textContent='已记录 '+a.filter(Boolean).length+' 天 · 平均睡眠依据 '+sleep.length+' 条记录 · — 表示训练未知';
+ const rows=[...days.values()].sort((a,b)=>b.day.localeCompare(a.day));
+ const k=$('metric').value,pts=rows.filter(r=>r.day>=dateAt(-29)&&r[k]!=null).reverse(),vals=pts.map(r=>r[k]),lo=Math.min(...vals),hi=Math.max(...vals);
+ $('plot').replaceChildren();$('caption').textContent=!pts.length?'还没有该指标记录。':pts[0].day.slice(5)+' 至 '+pts.at(-1).day.slice(5)+'　最新 '+vals.at(-1)+(pts.length>1?'　变化 '+Number((vals.at(-1)-vals[0]).toFixed(1))+'　范围 '+lo+' ~ '+hi:'　仅一条记录');
+ if(pts.length){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 300 90');for(const r of pts){const dot=document.createElementNS(svg.namespaceURI,'circle');dot.setAttribute('cx',295-(Date.parse(dateAt())-Date.parse(r.day))/8640000);dot.setAttribute('cy',hi===lo?45:80-70*(r[k]-lo)/(hi-lo));dot.setAttribute('r',4);dot.setAttribute('fill','#caff60');svg.append(dot)}$('plot').append(svg)}
+ $('list').textContent=rows.length?'':'尚无记录。';
+ for(const r of rows){const box=node($('list'),'article','');node(box,'b',r.day+' · '+r.kind);node(box,'p',Object.entries({mins:'训练分钟',rpe:'用力',kg:'体重 kg',sleep:'睡眠 h',waist:'腰围 cm',reps:'俯卧撑',feel:'恢复'}).filter(([k])=>r[k]!=null&&r[k]!=='').map(([k,l])=>l+' '+r[k]).join('　'));if(r.note)node(box,'p',r.note);
+ const row=node(box,'div','');row.className='row';node(row,'button','编辑').onclick=()=>{switchDay(r.day);f.scrollIntoView()};node(row,'button','删除').onclick=()=>{if(confirm('删除 '+r.day+' 的记录？')){const m=new Map(days);m.delete(r.day);save(m,'已删除');if(el.day.value===r.day&&!dirty)edit(r.day)}}}
+ $('mode').textContent=$('keep').checked?'本机保存':'临时模式'
+}
+f.onsubmit=e=>{e.preventDefault();try{const raw=Object.fromEntries(new FormData(f));for(const k in ranges)raw[k]=raw[k]===''?null:Number(raw[k]);const r=check(raw);if(days.has(r.day)&&!confirm('替换 '+r.day+' 的记录？'))return;save(new Map(days).set(r.day,r),'已记录 '+r.day);edit(r.day)}catch(e){say(e.message)}};
+f.oninput=e=>{if(e.target!==el.day)dirty=true};
+function switchDay(d){if(!d){el.day.value=current;return}
+if(dirty){if(!days.has(d)&&d!==current){current=d;el.day.value=d;$('submit').textContent='记录当天';return}
+if(!confirm('放弃未提交的输入，读取所选日期？')){el.day.value=current;return}}
+edit(d)}
+el.day.onchange=()=>switchDay(el.day.value);
+$('today').onclick=()=>switchDay(dateAt());$('metric').onchange=render;
+$('keep').onchange=()=>{try{if($('keep').checked)localStorage.setItem(key,pack(days));else{if(!confirm('清除本机持久副本？当前页面记录保留。')){$('keep').checked=true;return}localStorage.removeItem(key)}render();say($('mode').textContent)}catch{$('keep').checked=!$('keep').checked;say('本机存储不可用，请导出备份')}};
+$('out').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack(days)],{type:'application/json'}));a.download='VITALIS-'+dateAt()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('file').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>10000000)throw Error('文件过大');const m=unpack(await file.text()),n=[...m.keys()].filter(d=>days.has(d)).length;if(confirm('导入 '+m.size+' 条，覆盖 '+n+' 条同日记录？')){save(new Map([...days,...m]),'已导入');if(!dirty)edit(el.day.value)}}catch(e){say('导入失败 '+e.message)}finally{e.target.value=''}};
+try{const s=localStorage.getItem(key);if(s){days=unpack(s);$('keep').checked=true}}catch{$('keep').disabled=true;say('无法读取本机记录，已禁用持久写入')}
+edit(dateAt());render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>say('离线缓存不可用'));
+const api='https://tmktgfhynunrmftlgmnl.supabase.co',apikey='sb_publishable_iWdF6XT9XuPsmZANPYGZSw_NihW3l_X';
+let token='',revision,expires=0;
+const endpoint='/rest/v1/vitalis_backup?select=revision';
+async function req(path,method='GET',body){
+ const headers={apikey,'Content-Type':'application/json'};
+ if(token)headers.Authorization='Bearer '+token;
+ if(path.startsWith('/rest'))headers.Prefer='return=representation';
+ const res=await fetch(api+path,{headers,method,body:JSON.stringify(body),cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)});
+ if(!res.ok)throw Error(res.status===409?'备份已变化，请重新登录核对。':'请求失败，请核对账号、网络和登录状态。');
+ return res.json()
+}
+async function run(fn){
+ const buttons=document.querySelectorAll('#cloud button');
+ buttons.forEach(b=>b.disabled=true);
+ try{$('info').textContent='连接中…';$('info').textContent=await fn()}
+ catch(e){$('info').textContent=e.message}
+ finally{buttons.forEach(b=>b.disabled=false)}
+}
+$('signin').onsubmit=e=>{
+ e.preventDefault();run(async()=>{
+ token='';const data={email:$('email').value.trim(),password:$('pwd').value};$('pwd').value='';
+ const auth=await req('/auth/v1/token?grant_type=password','POST',data);
+ if(!auth.access_token)throw Error('登录失败');
+ token=auth.access_token;
+ const rows=await req(endpoint);revision=rows[0]?.revision;
+ $('signin').hidden=true;$('actions').hidden=false;
+ expires=setTimeout(()=>{token='';$('signin').hidden=false;$('actions').hidden=true;$('info').textContent='登录已过期，本页记录保留'},auth.expires_in*1000);
+ return revision?'已发现云备份，可选择恢复。':'当前账号未读取到备份。'
+ })};
+$('upload').onclick=()=>run(async()=>{
+ if(dirty||!days.size)return '请先提交当天记录，不能上传空备份。';
+ if(!confirm('上传 '+days.size+' 天的身体、训练和备注数据至个人云端，替换原备份？'))return '已取消';
+ const payload=JSON.parse(pack(days));
+ const rows=await req(endpoint+(revision?'&revision=eq.'+revision:''),revision?'PATCH':'POST',{payload});
+ if(rows.length!==1)throw Error('版本冲突，请先核对云备份。');
+ const [read]=await req(endpoint+',payload');
+ if(read?.revision!==rows[0].revision||pack(unpack(JSON.stringify(read.payload)))!==JSON.stringify(payload))throw Error('回读未确认，请重新登录核对。');
+ revision=read.revision;return '已上传并回读 '+payload.days.length+' 天记录。'
+});
+$('restore').onclick=()=>run(async()=>{
+ const [read]=await req(endpoint+',payload');if(!read)return '未找到备份';
+ const restored=unpack(JSON.stringify(read.payload));
+ if(dirty||!confirm('使用云端 '+restored.size+' 天数据替换当前 '+days.size+' 天记录？'))return '未恢复，请先保存编辑并核对。';
+ save(restored,'已恢复');revision=read.revision;edit(dateAt());return '恢复完成'
+});
+$('logout').onclick=async()=>{
+ if(!confirm('退出并刷新？未导出的临时记录将丢失。'))return;
+ const t=token;token='';
+ try{await fetch(api+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey,Authorization:'Bearer '+t},redirect:'error',signal:AbortSignal.timeout(5000)})}finally{location.reload()}
+};
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
