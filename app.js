@@ -31,9 +31,10 @@ function node(parent,tag,s){const n=document.createElement(tag);n.textContent=s;
 function render(){
  const week=Array.from({length:7},(_,i)=>dateAt(i-6)),a=week.map(d=>days.get(d)),mins=a.map(r=>r?.mins??0),sleep=a.filter(r=>r?.sleep!=null);
  $('span').textContent=week[0].slice(5)+' — '+week[6].slice(5)+' JST';
- $('stats').replaceChildren();for(const [label,value] of [['合计分钟',mins.reduce((x,y)=>x+y,0)],['训练天数',mins.filter(Boolean).length],['平均睡眠 / 小时',sleep.length?(sleep.reduce((x,r)=>x+r.sleep,0)/sleep.length).toFixed(1):'—']])node(node($('stats'),'div',label),'strong',value);
- $('bars').replaceChildren();week.forEach((d,i)=>{const box=node($('bars'),'div',mins[i]||(a[i]?.kind==='休息'?'休':'—'));node(box,'i','').style.height=(mins[i]?Math.max(3,65*mins[i]/Math.max(...mins)):1)+'px';node(box,'span',d.slice(5))});
- $('detail').textContent='已记录 '+a.filter(Boolean).length+' 天 · 平均睡眠依据 '+sleep.length+' 条记录 · — 表示训练未知';
+ const known=a.some(r=>r?.mins!=null||r?.kind==='休息');
+ $('stats').replaceChildren();for(const [label,value] of [['训练分钟',known?mins.reduce((x,y)=>x+y,0):'—'],['训练天数',known?mins.filter(Boolean).length:'—'],['平均睡眠 (h)',sleep.length?(sleep.reduce((x,r)=>x+r.sleep,0)/sleep.length).toFixed(1):'—']])node(node($('stats'),'div',label),'strong',value);
+ $('bars').replaceChildren();week.forEach((d,i)=>{const box=node($('bars'),'button',mins[i]||(a[i]?.kind==='休息'?'休':'—'));box.setAttribute('aria-label','记录 '+d);box.onclick=()=>{switchDay(d);$('log').scrollIntoView()};node(box,'i','').style.height=(mins[i]?Math.max(3,65*mins[i]/Math.max(...mins)):1)+'px';node(box,'span',i===6?'今天':d.slice(5))});
+ $('detail').textContent=a.some(Boolean)?'已记录 '+a.filter(Boolean).length+' 天 · 睡眠记录 '+sleep.length+' 条 · 点击日期可编辑':'点击日期开始记录，未填项目显示为 —，休息日请选「休息」。';
  const rows=[...days.values()].sort((a,b)=>b.day.localeCompare(a.day));
  const k=$('metric').value,pts=rows.filter(r=>r.day>=dateAt(-29)&&r[k]!=null).reverse(),vals=pts.map(r=>r[k]),lo=Math.min(...vals),hi=Math.max(...vals);
  $('plot').replaceChildren();$('caption').textContent=!pts.length?'还没有该指标记录。':pts[0].day.slice(5)+' 至 '+pts.at(-1).day.slice(5)+'　最新 '+vals.at(-1)+(pts.length>1?'　变化 '+Number((vals.at(-1)-vals[0]).toFixed(1))+'　范围 '+lo+' ~ '+hi:'　仅一条记录');
@@ -41,7 +42,7 @@ function render(){
  $('list').textContent=rows.length?'':'尚无记录。';
  for(const r of rows){const box=node($('list'),'article','');node(box,'b',r.day+' · '+r.kind);node(box,'p',Object.entries({mins:'训练分钟',rpe:'用力',kg:'体重 kg',sleep:'睡眠 h',waist:'腰围 cm',reps:'俯卧撑',feel:'恢复'}).filter(([k])=>r[k]!=null&&r[k]!=='').map(([k,l])=>l+' '+r[k]).join('　'));if(r.note)node(box,'p',r.note);
  const row=node(box,'div','');row.className='row';node(row,'button','编辑').onclick=()=>{switchDay(r.day);f.scrollIntoView()};node(row,'button','删除').onclick=()=>{if(confirm('删除 '+r.day+' 的记录？')){const m=new Map(days);m.delete(r.day);save(m,'已删除');if(el.day.value===r.day&&!dirty)edit(r.day)}}}
- $('mode').textContent=$('keep').checked?'本机保存':'临时模式'
+ $('mode').textContent=$('keep').checked?'本机明文保存':'临时模式 · 刷新会清空'
 }
 f.onsubmit=e=>{e.preventDefault();try{const raw=Object.fromEntries(new FormData(f));for(const k in ranges)raw[k]=raw[k]===''?null:Number(raw[k]);const r=check(raw);if(days.has(r.day)&&!confirm('替换 '+r.day+' 的记录？'))return;save(new Map(days).set(r.day,r),'已记录 '+r.day);edit(r.day)}catch(e){say(e.message)}};
 f.oninput=e=>{if(e.target!==el.day)dirty=true};
@@ -108,3 +109,12 @@ $('logout').onclick=async()=>{
  try{await fetch(api+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey,Authorization:'Bearer '+t},redirect:'error',signal:AbortSignal.timeout(5000)})}finally{location.reload()}
 };
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+
+const links=[...document.querySelectorAll('nav a')];
+function activeSection(){
+ let active=links[0];
+ for(const link of links)if(document.querySelector(link.hash).getBoundingClientRect().top<=105)active=link;
+ if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)active=links.at(-1);
+ for(const link of links)link.classList.toggle('active',link===active);
+}
+addEventListener('scroll',activeSection,{passive:true});activeSection();
