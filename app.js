@@ -132,13 +132,30 @@ try{const s=localStorage.getItem(key);if(s){days=unpack(s);$('keep').checked=tru
 edit(dateAt());fillPlan();render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>say('离线缓存不可用'));
 const api='https://tmktgfhynunrmftlgmnl.supabase.co',apikey='sb_publishable_iWdF6XT9XuPsmZANPYGZSw_NihW3l_X';
-let token='',revision,expires=0;
+let token='',revision,epoch=0;
+function disconnect(){
+ $('retrySession').hidden=true;epoch++;stopAuto();token='';revision=undefined;
+ $('signin').hidden=false;$('actions').hidden=true;
+ $('info').textContent='请重新登录，本页记录保留。';
+}
+const session=inertiaSession('vitalis',api,apikey,disconnect);
 const endpoint='/rest/v1/vitalis_backup?select=revision';
-async function req(path,method='GET',body){
+async function req(path,method='GET',body,retry=true){
+ const stamp=epoch;
  const headers={apikey,'Content-Type':'application/json'};
- if(token)headers.Authorization='Bearer '+token;
+ if(token){
+  const active=await session.access();
+  if(stamp!==epoch)throw Error('登录已变更。');
+  token=active;headers.Authorization='Bearer '+token;
+ }
  if(path.startsWith('/rest'))headers.Prefer='return=representation';
  const res=await fetch(api+path,{headers,method,body:JSON.stringify(body),cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)});
+ if(stamp!==epoch)throw Error('登录已变更。');
+ if(res.status===401&&token&&retry){
+  const active=await session.access(token);
+  if(stamp!==epoch)throw Error('登录已变更。');
+  token=active;return req(path,method,body,false);
+ }
  if(!res.ok)throw Error(res.status===409?'备份已变化，请重新登录核对。':'请求失败，请核对账号、网络和登录状态。');
  return res.json()
 }
@@ -154,13 +171,19 @@ $('signin').onsubmit=e=>{
  e.preventDefault();run(async()=>{
  stopAuto();token='';const data={email:$('email').value.trim(),password:$('pwd').value};$('pwd').value='';
  const auth=await req('/auth/v1/token?grant_type=password','POST',data);
- if(!auth.access_token)throw Error('登录失败');
- token=auth.access_token;
- const rows=await req(endpoint);revision=rows[0]?.revision;
- $('signin').hidden=true;$('actions').hidden=false;
- expires=setTimeout(()=>{stopAuto();token='';$('signin').hidden=false;$('actions').hidden=true;$('info').textContent='登录已过期，本页记录保留'},auth.expires_in*1000);
- return revision?'已发现云备份，可选择恢复。':'当前账号未读取到备份。'
+ token=session.begin(auth,$('remember').checked);
+ return inspectBackup();
  })};
+async function inspectBackup(){
+ stopAuto();$('signin').hidden=true;$('retrySession').hidden=false;
+ const rows=await req(endpoint);revision=rows[0]?.revision;
+ $('retrySession').hidden=true;$('actions').hidden=false;
+ return (revision?'已发现云备份，可选择恢复。':'当前账号未读取到备份。')+(session.persisted()?'':'浏览器未允许保存登录。');
+}
+$('retryCloud').onclick=()=>run(inspectBackup);
+$('forgetCloud').onclick=()=>{session.forget();disconnect()};
+token=session.restore();
+if(token)run(inspectBackup);
 $('upload').onclick=()=>run(async()=>{
  $('auto').checked=false;
  if(dirty||planDirty||(!days.size&&!days.plan))return '请先提交当天记录，不能上传空备份。';
@@ -181,7 +204,7 @@ $('restore').onclick=()=>run(async()=>{
 });
 $('logout').onclick=async()=>{
  if(!confirm('退出并刷新？未导出的临时记录将丢失。'))return;
- stopAuto();const t=token;token='';
+ stopAuto();const t=token;session.forget();disconnect();
  try{await fetch(api+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey,Authorization:'Bearer '+t},redirect:'error',signal:AbortSignal.timeout(5000)})}finally{location.reload()}
 };
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

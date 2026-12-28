@@ -1,7 +1,43 @@
 const {chromium}=require('playwright-core'),assert=require('node:assert/strict');
+async function sessionChecks(browser,remember){
+ const ctx=await browser.newContext({serviceWorkers:'block'});
+ let passwords=0,refreshes=0,writes=0,reject=false;
+ const url='http://localhost:8080/';
+ await ctx.route('https://*.supabase.co/**',async route=>{
+   const req=route.request(),headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST,GET,PATCH,OPTIONS'};
+   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+   if(req.url().includes('/token?')){
+     if(req.url().includes('grant_type=password'))passwords++;else refreshes++;
+     return route.fulfill({headers,json:{access_token:'sample'+refreshes,refresh_token:'fixture'+refreshes,expires_in:3600}});
+   }
+   if(req.url().includes('/rest/')){
+     if(req.method()!=='GET')writes++;
+     if(reject&&req.headers().authorization==='Bearer sample0')return route.fulfill({headers,status:401,json:{}});
+   }
+   return route.fulfill({headers,json:[]});
+ });
+ ctx.setDefaultTimeout(7000);
+ let p=await ctx.newPage();await p.goto(url);
+ 
+ await p.fill('#email','demo@example.invalid');await p.fill('#pwd','synthetic');
+ if(remember)await p.check('#remember');
+ await p.click('#signin button');
+ const ready=()=>p.locator('#info').filter({hasText:/当前账号未读取到备份/}).waitFor();
+ await ready();reject=true;
+ for(let n=0;n<4;n++){await p.reload();await ready()}
+ assert.equal(passwords,1);assert.equal(refreshes,1);
+ await p.close();p=await ctx.newPage();await p.goto(url);
+ if(remember){
+   await ready();
+   assert.equal(await p.isChecked('#auto'),false);p.on('dialog',d=>d.accept());await Promise.all([p.waitForEvent('load'),p.click('#logout')]);
+ }
+ await p.waitForSelector('#signin');
+ assert.equal(writes,0);assert.equal(passwords,1);assert.equal(refreshes,1);
+ await ctx.close();
+}
 (async()=>{
  const b=await chromium.launch({channel:'chrome'});
- try{for(const width of [320,360,1280]){
+ try{for(const remember of [false,true])await sessionChecks(b,remember);for(const width of [320,360,1280]){
  const p=await b.newPage({viewport:{width,height:800}});
  p.setDefaultTimeout(7000);
  p.on('dialog',d=>d.accept());
@@ -13,7 +49,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  if(conflict)return r.fulfill({json:[],headers:{'Access-Control-Allow-Origin':'*'}});
  rows=[{revision:'next',...q.postDataJSON()}]
  }
- return r.fulfill({json:q.url().includes('/auth/')?{access_token:'mock',expires_in:600}:rows,headers:{'Access-Control-Allow-Origin':'*'}})
+ return r.fulfill({json:q.url().includes('/auth/')?{access_token:'mock',refresh_token:'fixture',expires_in:600}:rows,headers:{'Access-Control-Allow-Origin':'*'}})
  });
  await p.goto('http://localhost:8080/?utm_source=test');
  assert.equal(await p.locator('#stats strong').first().innerText(),'—');assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.click('#bars button:last-child');

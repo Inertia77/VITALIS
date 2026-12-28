@@ -59,9 +59,9 @@ nav{flex-wrap:nowrap;overflow-x:auto}nav a{white-space:nowrap}#plan progress{wid
 <div class=row><button class=primary id=submit>记录当天</button><button type=button id=today>回到今天</button></div></form></section>
 <section id=trend><h2>身体趋势</h2><select id=metric aria-label=指标><option value=kg>体重 kg</option><option value=waist>腰围 cm</option><option value=reps>俯卧撑单组次数</option><option value=sleep>睡眠小时</option></select><p id=caption></p><div id=plot></div><small>最近 30 天按实际日期显示测量点，未记录的日期不补零。变化量比较首末两次记录。</small></section>
 <section id=past><h2>历史记录</h2><div id=list></div></section>
-<section id=cloud><h2>个人云备份</h2><p>使用 TaskRing 账号。登录仅查询备份状态。计划与营养随记录一起备份。上传会替换整份云备份，恢复会替换当前记录。请先导出 JSON。退出将刷新页面，临时记录会丢失。</p>
-<form id=signin><label>邮箱<input type=email id=email autocomplete=username required></label><label>密码<input id=pwd type=password autocomplete=current-password required></label><button>登录</button></form>
+<section id=cloud><h2>个人云备份</h2><p>使用 INERTIA 账号。登录仅查询备份状态。计划与营养随记录一起备份。上传会替换整份云备份，恢复会替换当前记录。请先导出 JSON。退出将刷新页面，临时记录会丢失。</p>
+<div id="retrySession" hidden><button id="retryCloud">重新读取状态</button> <button id="forgetCloud">清除此设备登录</button></div><form id=signin><label>邮箱<input type=email id=email autocomplete=username required></label><label>密码<input id=pwd type=password autocomplete=current-password required></label><label><input type="checkbox" id="remember"> 在此设备保持登录（仅限个人设备）</label><button>登录</button></form>
 <div hidden id=actions><button id=upload>上传全部记录</button> <button id=restore>恢复云备份</button> <label><input type=checkbox id=auto disabled> 本次登录自动备份（先手动上传或恢复，单向覆盖云端，关闭页面前请等候回读）</label><button id=logout>退出</button></div><p role=status id=info></p></section><section id=data><h2>本机数据</h2><label><input type=checkbox id=keep> 在此浏览器保留明文记录（同域应用可访问，公共设备勿选）</label>
 <p>临时模式下刷新或关闭即丢失。浏览器可能限制本地文件存储，换设备或更新版本前请导出。备份含私人信息，请妥善保管。导入按日期合并，同日冲突需确认。</p>
 <div class=row><button id=out>导出 JSON</button><label class=pick>导入备份<input hidden style="display:none" type=file accept=".json" id=file></label></div></section><div id=status role=status></div></main>
-<script src="app.js?v=4"></script></html>
+<script src="session.js?v=1"></script><script src="app.js?v=login1"></script></html>
