@@ -117,7 +117,7 @@ function render(){showProgress();
  const row=node(box,'div','');row.className='row';node(row,'button','编辑').onclick=()=>{switchDay(r.day);f.scrollIntoView()};node(row,'button','删除').onclick=()=>{if(confirm('删除 '+r.day+' 的记录？')){const m=new Map(days);m.delete(r.day);save(m,'已删除');if(el.day.value===r.day&&!dirty)edit(r.day)}}}
  $('mode').textContent=$('keep').checked?'本机明文保存':'临时模式 · 刷新会清空'
 }
-f.onsubmit=e=>{e.preventDefault();try{const raw=Object.fromEntries(new FormData(f));for(const k in ranges)raw[k]=raw[k]===''?null:Number(raw[k]);const r=check(raw);if(days.has(r.day)&&!confirm('替换 '+r.day+' 的记录？'))return;save(new Map(days).set(r.day,r),'已记录 '+r.day);edit(r.day)}catch(e){say(e.message)}};
+f.onsubmit=e=>{e.preventDefault();try{const raw=Object.fromEntries(new FormData(f));for(const k in ranges)raw[k]=raw[k]===''?null:Number(raw[k]);const r=check(raw);if(days.has(r.day)&&!confirm('替换 '+r.day+' 的记录？'))return;const share=$('shareDay').checked;save(new Map(days).set(r.day,r),'已记录 '+r.day);edit(r.day);if(share)syncDay(r.day,r.mins||0)}catch(e){say(e.message)}};
 f.oninput=e=>{if(e.target!==el.day)dirty=true};
 function switchDay(d){if(!d){el.day.value=current;return}
 if(dirty){if(!days.has(d)&&d!==current){current=d;el.day.value=d;$('submit').textContent='记录当天';return}
@@ -134,6 +134,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catc
 const api='https://tmktgfhynunrmftlgmnl.supabase.co',apikey='sb_publishable_iWdF6XT9XuPsmZANPYGZSw_NihW3l_X';
 let token='',revision,epoch=0;
 function disconnect(){
+ $('dayStatus').textContent='';$('shareDay').checked=false;
  $('retrySession').hidden=true;epoch++;stopAuto();token='';revision=undefined;
  $('signin').hidden=false;$('actions').hidden=true;
  $('info').textContent='请重新登录，本页记录保留。';
@@ -159,6 +160,44 @@ async function req(path,method='GET',body,retry=true){
  if(!res.ok)throw Error(res.status===409?'备份已变化，请重新登录核对。':'请求失败，请核对账号、网络和登录状态。');
  return res.json()
 }
+let sharing=false;
+async function syncDay(day,minutes){
+ const status=$('dayStatus'),stamp=epoch;
+ if(sharing){status.textContent='上次同步仍在进行，请稍后重试。';return}
+ if(!token){status.textContent='请登录后同步已存训练。';return}
+ if(!day||day>new Date(Date.now()+5*3600000).toISOString().slice(0,10)){
+  status.textContent='请检查日期。TaskRing 每日 04:00 JST 换日。';return
+ }
+ const rpc='/rest/v1/rpc/vitalis_training_day';
+ const read=()=>req(rpc,'POST',{p_day:day});
+ sharing=true;
+ for(const id of ['submit','shareSaved','undoShare'])$(id).disabled=true;
+ status.textContent='正在核对运动分钟…';
+ try{
+  const prior=await read();
+  if(stamp!==epoch)return;
+  if(!Number.isInteger(prior))throw Error();
+  if(prior!==minutes){
+   if(prior&&!confirm(day+' · 将 TaskRing 中来自 VITALIS 的 '+prior+' 分钟更新为 '+minutes+' 分钟？')){
+    status.textContent='已取消同步。';return
+   }
+   const result=await req(rpc,'POST',{p_day:day,p_minutes:minutes,p_expected:prior});
+   if(stamp!==epoch||result!==minutes||await read()!==minutes)throw Error()
+  }
+  if(stamp===epoch)status.textContent=day+' · TaskRing '+(minutes?'已同步 '+minutes+' 分钟':'已撤回 VITALIS 分钟');
+ }catch{
+  if(stamp===epoch)status.textContent='同步未确认，请检查网络后重试。本机记录不受影响。'
+ }finally{
+  sharing=false;
+  for(const id of ['submit','shareSaved','undoShare'])$(id).disabled=false
+ }
+}
+$('shareSaved').onclick=()=>{
+ const day=el.day.value,record=days.get(day);
+ if(dirty||!record?.mins){$('dayStatus').textContent='请先保存所选日的训练分钟。';return}
+ syncDay(day,record.mins)
+};
+$('undoShare').onclick=()=>syncDay(el.day.value,0);
 async function run(fn){
  if(working)return;working=true;
  const buttons=document.querySelectorAll('#cloud button');
