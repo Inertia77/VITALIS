@@ -58,6 +58,16 @@ async function sessionChecks(browser,remember){
  return r.fulfill({json:q.url().includes('/auth/')?{access_token:'mock',refresh_token:'fixture',expires_in:600}:rows,headers:{'Access-Control-Allow-Origin':'*'}})
  });
  await p.goto('http://localhost:8080/?utm_source=test');
+  await p.evaluate(() => {
+    const link = document.querySelector('a.iap');
+    const rect = link.getBoundingClientRect();
+    if (link.href !== 'https://inertia77.github.io/IAP/' || link.target !== '_blank' ||
+        !link.relList.contains('noopener') || !link.relList.contains('noreferrer') ||
+        rect.width < 40 || rect.height < 36 || rect.left < 0 || rect.right > innerWidth ||
+        !link.contains(document.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2))) {
+      throw Error('IAP portal link unavailable at width ' + innerWidth);
+    }
+  });
  assert.equal(await p.locator('#stats strong').first().innerText(),'—');assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.click('#bars button:last-child');
  await p.locator('#file').setInputFiles({name:'old.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({version:1,days:[{day:'2000-01-01',kind:'休息',mins:null,rpe:null,sleep:null,kg:null,waist:null,reps:null,feel:'',note:''}]}))});
  await p.getByText('2000-01-01 · 休息').waitFor();

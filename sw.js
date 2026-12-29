@@ -1,4 +1,4 @@
-const name='vitalis-static-7',files=['./','index.html','session.js?v=1','app.js?v=training2','app.webmanifest','icon.svg?v=volt1','icon-192.png','icon-512.png','apple-touch-icon.png'].map(p=>new URL(p,self.registration.scope).href);
+const name='vitalis-static-8',files=['./','index.html','session.js?v=1','app.js?v=training2','app.webmanifest','icon.svg?v=volt1','icon-192.png','icon-512.png','apple-touch-icon.png'].map(p=>new URL(p,self.registration.scope).href);
 self.oninstall=e=>e.waitUntil(caches.open(name).then(c=>c.addAll(files)));
 self.onactivate=e=>e.waitUntil(self.clients.claim());
 self.onfetch=e=>{

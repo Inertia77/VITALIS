@@ -28,8 +28,9 @@ section{padding:clamp(14px,2vw,26px)}
 @media(max-width:820px){.summary{grid-template-columns:1fr;gap:12px}#entry .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}nav{justify-content:space-between;gap:0}nav a{font-size:12px;padding:8px 3px}#stats{font-size:12px}#entry label{font-size:13px}#entry input,#entry select{padding:7px}#span{font-size:12px}#entry .row{gap:5px}#entry h2{font-size:16px}}
 @media(max-width:365px){#entry .grid{grid-template-columns:1fr}nav a{padding:7px 1px}#stats{font-size:11px}}
 nav{flex-wrap:nowrap;overflow-x:auto}nav a{white-space:nowrap}#plan progress{width:100%;accent-color:#caff60}#progress{margin:14px 0}#progress div{background:#10161b;padding:14px;border-radius:12px;overflow-wrap:anywhere}#plan summary{color:#caff60}#plan label{min-width:0}#plan button{margin-top:14px}#progress small{display:block}
+.iap{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:40px;font:600 14px system-ui;letter-spacing:0;color:inherit;text-decoration:underline;text-underline-offset:4px}header .iap{margin-left:auto;color:#caff60}@media(max-width:380px){header{gap:4px;letter-spacing:1px}header span{font-size:16px}#mode{padding:7px}}
 </style>
-<main><header><span><img src="icon.svg?v=volt1" width="34" height="34" style="vertical-align:middle" alt=""> VITALIS</span><a id=mode href="#data">临时模式</a></header>
+<main><header><span><img src="icon.svg?v=volt1" width="34" height="34" style="vertical-align:middle" alt=""> VITALIS</span><a class="iap" href="https://inertia77.github.io/IAP/" target="_blank" rel="noopener noreferrer" aria-label="IAP 应用中心（新标签页）">IAP ↗</a><a id=mode href="#data">临时模式</a></header>
 <nav><a href="#plan">目标计划</a><a href="#log">每日记录</a><a href="#trend">身体趋势</a><a href="#past">历史</a><a href="#cloud">云备份</a><a href="#data">本机数据</a></nav>
 <section class=hero><div class=row><b>近七天概览</b><small id=span></small></div><div class=summary><div class=grid id=stats></div><div class=bars id=bars></div></div><small id=detail></small></section>
 <section id=plan><h2>目标与训练计划</h2><div class=grid id=progress></div>
