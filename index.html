@@ -29,9 +29,23 @@ section{padding:clamp(14px,2vw,26px)}
 @media(max-width:365px){#entry .grid{grid-template-columns:1fr}nav a{padding:7px 1px}#stats{font-size:11px}}
 nav{flex-wrap:nowrap;overflow-x:auto}nav a{white-space:nowrap}#plan progress{width:100%;accent-color:#caff60}#progress{margin:14px 0}#progress div{background:#10161b;padding:14px;border-radius:12px;overflow-wrap:anywhere}#plan summary{color:#caff60}#plan label{min-width:0}#plan button{margin-top:14px}#progress small{display:block}
 .iap{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:40px;font:600 14px system-ui;letter-spacing:0;color:inherit;text-decoration:underline;text-underline-offset:4px}header .iap{margin-left:auto;color:#caff60}@media(max-width:380px){header{gap:4px;letter-spacing:1px}header span{font-size:16px}#mode{padding:7px}}
+.top{position:sticky;top:0;z-index:3;background:#10161b}
+nav{position:static;margin:12px 0 0;padding:6px 0}
+nav a{display:grid;place-items:center;min-height:44px;min-width:44px}
+#status{position:static;font-size:14px;padding:6px 10px}
+:root:has(#status:not(:empty)){scroll-padding-top:102px}
+.savebar{background:#1a2229;padding:6px 0}
+.savebar label{display:flex;align-items:center;gap:6px;min-height:44px}
+#entry #shareDay{height:18px;width:18px;margin:0}
+@media(min-height:560px){
+ .savebar{position:sticky;bottom:0;padding-bottom:max(8px,env(safe-area-inset-bottom));border-top:1px solid #43515a}
+ :root{scroll-padding-bottom:132px}
+}
+@media(max-height:559px){.top{position:static}}
+#entry :is(input,select){font-size:16px}
 </style>
 <main><header><span><img src="icon.svg?v=volt1" width="34" height="34" style="vertical-align:middle" alt=""> VITALIS</span><a class="iap" href="https://inertia77.github.io/IAP/" target="_blank" rel="noopener noreferrer" aria-label="IAP 应用中心（新标签页）">IAP ↗</a><a id=mode href="#data">临时模式</a></header>
-<nav><a href="#plan">目标计划</a><a href="#log">每日记录</a><a href="#trend">身体趋势</a><a href="#past">历史</a><a href="#cloud">云备份</a><a href="#data">本机数据</a></nav>
+<div class="top"><nav><a href="#plan">目标计划</a><a href="#log">每日记录</a><a href="#trend">身体趋势</a><a href="#past">历史</a><a href="#cloud">云备份</a><a href="#data">本机数据</a></nav><div id=status role=status></div></div>
 <section class=hero><div class=row><b>近七天概览</b><small id=span></small></div><div class=summary><div class=grid id=stats></div><div class=bars id=bars></div></div><small id=detail></small></section>
 <section id=plan><h2>目标与训练计划</h2><div class=grid id=progress></div>
 <details id=settings><summary>设置或调整目标</summary>
@@ -48,17 +62,18 @@ nav{flex-wrap:nowrap;overflow-x:auto}nav a{white-space:nowrap}#plan progress{wid
 <button class=primary>保存计划</button></form></details></section>
 <section id=log><form id=entry autocomplete=off><div class=row><h2>每日记录</h2><label>日本日期<input type=date required name=day min=1900-01-01></label></div>
 <p>每天一条，可单独记录睡眠或体测。训练时长填当天合计。</p>
-<div class=grid><label>训练类型<select name=kind><option>未记录</option><option>拳击</option><option>格斗</option><option>徒手力量</option><option>跑步</option><option>步行</option><option>混合训练</option><option>其他</option><option>休息</option></select></label>
+<div class=grid><label>睡眠小时<input type=number min=0 max=24 step=0.1 name=sleep></label>
+<label>体重 kg<input type=number min=0.1 max=999 step=0.1 name=kg></label>
+<label>训练类型<select name=kind><option>未记录</option><option>拳击</option><option>格斗</option><option>徒手力量</option><option>跑步</option><option>步行</option><option>混合训练</option><option>其他</option><option>休息</option></select></label>
 <label>训练分钟<input type=number min=1 max=1440 name=mins></label>
 <label>主观用力程度（1–10）<input type=number min=1 max=10 name=rpe></label>
-<label>睡眠小时<input type=number min=0 max=24 step=0.1 name=sleep></label>
-<label>体重 kg<input type=number min=0.1 max=999 step=0.1 name=kg></label>
+
 <label>腰围 cm<input type=number min=0.1 max=999 step=0.1 name=waist></label>
 <label>俯卧撑单组次数<input type=number min=0 max=9999 name=reps></label>
 <label>恢复感受<select name=feel><option value="">未记录</option><option>充沛</option><option>一般</option><option>疲劳</option></select></label><label>全天能量 kcal<input type=number name=kcal min=0 max=50000></label><label>全天蛋白质 g<input type=number name=protein step=0.1 min=0 max=5000></label></div>
 <p><label>训练、营养与状态备注<textarea rows=3 maxlength=1500 name=note placeholder="例如拳击回合数、动作质量、饮食和次日感受"></textarea></label></p>
-<label><input type=checkbox id=shareDay> 本次保存同时同步运动分钟到 TaskRing</label>
-<div class=row><button class=primary id=submit>记录当天</button><button type=button id=today>回到今天</button></div></form>
+<div class="savebar"><label><input type=checkbox id=shareDay> 同步运动分钟到 TaskRing</label>
+<div class=row><button class=primary id=submit>记录当天</button><button type=button id=today>回到今天</button></div></div></form>
 <details><summary>TaskRing · 同步与撤销</summary>
 <p>登录后只同步所选日期与当天运动总分钟。日本时间凌晨 4 点前的训练请选前一天。两端有记录时取较大值。删除本机记录不会删除云端进度。</p>
 <div class=row><button id=shareSaved>同步所选日已存训练</button><button id=undoShare>撤回所选日同步</button></div></details>
@@ -69,5 +84,5 @@ nav{flex-wrap:nowrap;overflow-x:auto}nav a{white-space:nowrap}#plan progress{wid
 <div id="retrySession" hidden><button id="retryCloud">重新读取状态</button> <button id="forgetCloud">清除此设备登录</button></div><form id=signin><label>邮箱<input type=email id=email autocomplete=username required></label><label>密码<input id=pwd type=password autocomplete=current-password required></label><label><input type="checkbox" id="remember"> 在此设备保持登录（仅限个人设备）</label><button>登录</button></form>
 <div hidden id=actions><button id=upload>上传全部记录</button> <button id=restore>恢复云备份</button> <label><input type=checkbox id=auto disabled> 本次登录自动备份（先手动上传或恢复，单向覆盖云端，关闭页面前请等候回读）</label><button id=logout>退出</button></div><p role=status id=info></p></section><section id=data><h2>本机数据</h2><label><input type=checkbox id=keep> 在此浏览器保留明文记录（同域应用可访问，公共设备勿选）</label>
 <p>临时模式下刷新或关闭即丢失。浏览器可能限制本地文件存储，换设备或更新版本前请导出。备份含私人信息，请妥善保管。导入按日期合并，同日冲突需确认。</p>
-<div class=row><button id=out>导出 JSON</button><label class=pick>导入备份<input hidden style="display:none" type=file accept=".json" id=file></label></div></section><div id=status role=status></div></main>
+<div class=row><button id=out>导出 JSON</button><label class=pick>导入备份<input hidden style="display:none" type=file accept=".json" id=file></label></div></section></main>
 <script src="session.js?v=1"></script><script src="app.js?v=training2"></script></html>
