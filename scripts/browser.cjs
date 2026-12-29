@@ -41,9 +41,15 @@ async function sessionChecks(browser,remember){
  const p=await b.newPage({viewport:{width,height:800}});
  p.setDefaultTimeout(7000);
  p.on('dialog',d=>d.accept());
- let rows=[],conflict=false;
+ let rows=[],conflict=false,minutes=0;
  await p.route('https://*.supabase.co/**',r=>{
  const q=r.request();
+ if(q.url().endsWith('/rpc/vitalis_training_day')&&q.method()==='POST'){
+  const v=q.postDataJSON();
+  assert.ok(Object.keys(v).every(k=>['p_day','p_minutes','p_expected'].includes(k)));
+  if(v.p_minutes!==undefined){assert.equal(v.p_expected,minutes);minutes=v.p_minutes}
+  return r.fulfill({json:minutes,headers:{'Access-Control-Allow-Origin':'*'}})
+ }
  if(q.url().includes('/rest/')&&q.method()==='POST')rows=[{revision:'mock',...q.postDataJSON()}];
  if(q.method()==='PATCH'){
  if(conflict)return r.fulfill({json:[],headers:{'Access-Control-Allow-Origin':'*'}});
@@ -65,6 +71,13 @@ async function sessionChecks(browser,remember){
  await p.getByText(/已上传并回读/).waitFor();await p.locator('#list article').first().locator('button').last().click();await p.click('#restore');
  await p.getByText('恢复完成').waitFor();assert.match(await p.innerText('#stats'),/15/);
  assert.match(await p.innerText('#progress'),/50 .*100/);assert.match(await p.innerText('#progress'),/900 .*1500/);
+ await p.locator('#log summary').click();
+ await p.fill('[name=day]','2001-01-01');await p.locator('[name=day]').blur();
+ await p.selectOption('[name=kind]','拳击');await p.fill('[name=mins]','17');
+ await p.check('#shareDay');await p.click('#submit');
+ await p.getByText(/已同步 17 分钟/).waitFor();assert.equal(minutes,17);
+ await p.click('#undoShare');await p.getByText(/已撤回 VITALIS/).waitFor();assert.equal(minutes,0);
+ await p.click('#today');
  await p.check('#auto');await p.getByText(/已自动备份/).waitFor();
  conflict=true;await p.fill('[name=protein]','30');await p.click('#submit');await p.getByText(/自动备份已暂停/).waitFor();
  assert.equal(rows[0].payload.days.find(d=>d.kind==='拳击').protein,null);

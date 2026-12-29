@@ -56,7 +56,12 @@ nav{flex-wrap:nowrap;overflow-x:auto}nav a{white-space:nowrap}#plan progress{wid
 <label>俯卧撑单组次数<input type=number min=0 max=9999 name=reps></label>
 <label>恢复感受<select name=feel><option value="">未记录</option><option>充沛</option><option>一般</option><option>疲劳</option></select></label><label>全天能量 kcal<input type=number name=kcal min=0 max=50000></label><label>全天蛋白质 g<input type=number name=protein step=0.1 min=0 max=5000></label></div>
 <p><label>训练、营养与状态备注<textarea rows=3 maxlength=1500 name=note placeholder="例如拳击回合数、动作质量、饮食和次日感受"></textarea></label></p>
-<div class=row><button class=primary id=submit>记录当天</button><button type=button id=today>回到今天</button></div></form></section>
+<label><input type=checkbox id=shareDay> 本次保存同时同步运动分钟到 TaskRing</label>
+<div class=row><button class=primary id=submit>记录当天</button><button type=button id=today>回到今天</button></div></form>
+<details><summary>TaskRing · 同步与撤销</summary>
+<p>登录后只同步所选日期与当天运动总分钟。日本时间凌晨 4 点前的训练请选前一天。两端有记录时取较大值。删除本机记录不会删除云端进度。</p>
+<div class=row><button id=shareSaved>同步所选日已存训练</button><button id=undoShare>撤回所选日同步</button></div></details>
+<p role=status id=dayStatus></p></section>
 <section id=trend><h2>身体趋势</h2><select id=metric aria-label=指标><option value=kg>体重 kg</option><option value=waist>腰围 cm</option><option value=reps>俯卧撑单组次数</option><option value=sleep>睡眠小时</option></select><p id=caption></p><div id=plot></div><small>最近 30 天按实际日期显示测量点，未记录的日期不补零。变化量比较首末两次记录。</small></section>
 <section id=past><h2>历史记录</h2><div id=list></div></section>
 <section id=cloud><h2>个人云备份</h2><p>使用 INERTIA 账号。登录仅查询备份状态。计划与营养随记录一起备份。上传会替换整份云备份，恢复会替换当前记录。请先导出 JSON。退出将刷新页面，临时记录会丢失。</p>
@@ -64,4 +69,4 @@ nav{flex-wrap:nowrap;overflow-x:auto}nav a{white-space:nowrap}#plan progress{wid
 <div hidden id=actions><button id=upload>上传全部记录</button> <button id=restore>恢复云备份</button> <label><input type=checkbox id=auto disabled> 本次登录自动备份（先手动上传或恢复，单向覆盖云端，关闭页面前请等候回读）</label><button id=logout>退出</button></div><p role=status id=info></p></section><section id=data><h2>本机数据</h2><label><input type=checkbox id=keep> 在此浏览器保留明文记录（同域应用可访问，公共设备勿选）</label>
 <p>临时模式下刷新或关闭即丢失。浏览器可能限制本地文件存储，换设备或更新版本前请导出。备份含私人信息，请妥善保管。导入按日期合并，同日冲突需确认。</p>
 <div class=row><button id=out>导出 JSON</button><label class=pick>导入备份<input hidden style="display:none" type=file accept=".json" id=file></label></div></section><div id=status role=status></div></main>
-<script src="session.js?v=1"></script><script src="app.js?v=login1"></script></html>
+<script src="session.js?v=1"></script><script src="app.js?v=training2"></script></html>
